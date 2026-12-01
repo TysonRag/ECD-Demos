@@ -50,7 +50,7 @@ function Stat({ icon: Icon, tone, label, value, sub, children, onClick }) {
   )
 }
 
-export default function Dashboard({ state, setState, go }) {
+export default function Dashboard({ state, setState, go, notify }) {
   const toast = useToast()
   const s = useStats(state)
   const overdue = state.children.filter((k) => k.balance > 0)
@@ -60,8 +60,15 @@ export default function Dashboard({ state, setState, go }) {
 
   const remind = (k) => {
     setState((st) => ({ ...st, remindersSent: { ...st.remindersSent, [k.id]: new Date().toISOString() } }))
-    toast(`Friendly reminder for ${rand(k.balance)} sent to ${k.parent} (${k.phone}).`, 'whatsapp', 'WhatsApp reminder sent')
+    notify(reminderMsg(k, 'WhatsApp reminder sent', `Friendly reminder for ${rand(k.balance)} sent to ${k.parent} (${k.phone}).`))
   }
+  const reminderMsg = (k, title, simulated) => ({
+    kind: 'reminder',
+    title,
+    simulated,
+    params: [k.parent, k.name, rand(k.balance), k.code],
+    text: `Hi ${k.parent}, this is a friendly reminder from ${CENTRE.name}: ${k.first}'s November fees of ${rand(k.balance)} are still outstanding. Please pay by EFT using reference ${k.code}, or reply to this message if you need a payment arrangement. Thank you!`,
+  })
   const remindAll = () => {
     const pending = overdue.filter((k) => !state.remindersSent[k.id])
     if (!pending.length) return toast('Every parent with an overdue balance has already been reminded today.', 'info')
@@ -69,9 +76,22 @@ export default function Dashboard({ state, setState, go }) {
       ...st,
       remindersSent: { ...st.remindersSent, ...Object.fromEntries(pending.map((k) => [k.id, new Date().toISOString()])) },
     }))
-    toast(`${pending.length} personalised reminders sent with each parent's balance and EFT reference.`, 'whatsapp', 'Bulk WhatsApp sent')
+    notify(
+      reminderMsg(
+        pending[0],
+        'Bulk WhatsApp sent',
+        `${pending.length} personalised reminders sent with each parent's balance and EFT reference.`,
+      ),
+    )
   }
-  const checkIn = (k) => toast(`Check-in message sent to ${k.parent}: "We missed ${k.first} today. Is everything okay?"`, 'whatsapp', 'Parent contacted')
+  const checkIn = (k) =>
+    notify({
+      kind: 'checkin',
+      title: 'Parent contacted',
+      simulated: `Check-in message sent to ${k.parent}: "We missed ${k.first} today. Is everything okay?"`,
+      params: [k.parent, k.first],
+      text: `Hi ${k.parent}, we missed ${k.first} at ${CENTRE.name} today. We hope everything is okay. Please let us know if ${k.first} is unwell or if there is anything we can help with.`,
+    })
 
   return (
     <div className="space-y-6">

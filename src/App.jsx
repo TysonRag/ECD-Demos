@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { LayoutDashboard, ClipboardCheck, Landmark, RotateCcw, ChevronDown, Sparkles, MapPin } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { LayoutDashboard, ClipboardCheck, Landmark, RotateCcw, ChevronDown, Sparkles, MapPin, MessageCircle } from 'lucide-react'
+import WhatsAppPanel from './components/WhatsAppPanel'
+import { deliver, formatNumber, getApiStatus } from './lib/whatsapp'
 import { ToastProvider, useToast } from './components/ui'
 import { useDemoStore } from './lib/store'
 import { CENTRE } from './data/seed'
@@ -18,7 +20,46 @@ const TABS = [
 function Shell() {
   const [state, setState, reset] = useDemoStore()
   const [tab, setTab] = useState('overview')
+  const [waOpen, setWaOpen] = useState(false)
+  const [waNumber, setWaNumberState] = useState(() => {
+    try {
+      return localStorage.getItem('bdigital-ecd-wa-number') || ''
+    } catch {
+      return ''
+    }
+  })
   const toast = useToast()
+
+  useEffect(() => {
+    getApiStatus()
+  }, [])
+
+  const setWaNumber = (n) => {
+    setWaNumberState(n)
+    try {
+      if (n) localStorage.setItem('bdigital-ecd-wa-number', n)
+      else localStorage.removeItem('bdigital-ecd-wa-number')
+    } catch {
+      /* ignore */
+    }
+    if (n) toast(`Reminders and receipts in this demo will now reach ${formatNumber(n)}.`, 'whatsapp', 'WhatsApp test on')
+  }
+
+  // Sends a message to the test number (if set) and shows the right confirmation.
+  const notify = useCallback(
+    ({ text, kind, params, title, simulated }) => {
+      deliver({ number: waNumber, text, kind, params }).then((r) => {
+        if (r.mode === 'simulated') return toast(simulated, 'whatsapp', title)
+        if (r.mode === 'link') {
+          if (r.blocked) return toast('Your browser blocked the WhatsApp window. Allow pop-ups for this site and try again.', 'warn', 'Pop-up blocked')
+          return toast(`WhatsApp opened with the message to ${formatNumber(waNumber)}. Press send to deliver it.`, 'whatsapp', title)
+        }
+        if (r.ok) return toast(`Delivered to ${formatNumber(waNumber)} through the WhatsApp Business API.`, 'whatsapp', title)
+        toast(r.error || 'The message could not be sent.', 'warn', 'WhatsApp send failed')
+      })
+    },
+    [waNumber, toast],
+  )
 
   const onReset = () => {
     reset()
@@ -54,8 +95,20 @@ function Shell() {
           </button>
 
           <button
+            onClick={() => setWaOpen(true)}
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold md:ml-0 ${
+              waNumber ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-slate-200 bg-white text-ink hover:bg-slate-50'
+            }`}
+            title="Receive the demo's WhatsApp messages on your phone"
+          >
+            <MessageCircle size={14} className="text-[#25D366]" />
+            <span className="hidden sm:inline">{waNumber ? `WhatsApp test: ${formatNumber(waNumber)}` : 'Test WhatsApp'}</span>
+            <span className="sm:hidden">{waNumber ? 'On' : 'Test'}</span>
+          </button>
+
+          <button
             onClick={onReset}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 md:ml-0"
+            className=" inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 md:ml-0"
             title="Restore the demo data"
           >
             <RotateCcw size={14} />
@@ -89,12 +142,14 @@ function Shell() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <div key={tab} className="animate-fade-up">
-          {tab === 'overview' && <Dashboard state={state} setState={setState} go={setTab} />}
+          {tab === 'overview' && <Dashboard state={state} setState={setState} go={setTab} notify={notify} />}
           {tab === 'attendance' && <Attendance state={state} setState={setState} />}
-          {tab === 'recon' && <BankRecon state={state} setState={setState} />}
+          {tab === 'recon' && <BankRecon state={state} setState={setState} notify={notify} />}
           {tab === 'plans' && <Plans />}
         </div>
       </main>
+
+      <WhatsAppPanel open={waOpen} onClose={() => setWaOpen(false)} number={waNumber} setNumber={setWaNumber} />
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:justify-between sm:px-6">

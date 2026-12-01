@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { UploadCloud, FileSpreadsheet, Sparkles, CheckCircle2, AlertTriangle, ArrowRight, Search, ChevronDown, Loader2, Ban, RotateCcw, Receipt, Zap } from 'lucide-react'
 import { Card, Badge, Button, Avatar, useToast } from '../components/ui'
-import { SAMPLE_STATEMENT_CSV } from '../data/seed'
+import { SAMPLE_STATEMENT_CSV, CENTRE } from '../data/seed'
+
+const CENTRE_NAME = CENTRE.name
 import { parseStatement, matchStatement } from '../lib/recon'
 import { rand, rand2 } from '../lib/store'
 
@@ -100,7 +102,7 @@ function Row({ line, child, children: right }) {
   )
 }
 
-export default function BankRecon({ state, setState }) {
+export default function BankRecon({ state, setState, notify }) {
   const toast = useToast()
   const [drag, setDrag] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -146,12 +148,16 @@ export default function BankRecon({ state, setState }) {
       receipts: [...st.receipts, { lineId, childId, amount: line.amount, at: new Date().toISOString() }],
     }))
     const left = Math.max(0, child.balance - line.amount)
-    toast(
-      `${rand(line.amount)} allocated to ${child.name}. Receipt sent to ${child.parent} on WhatsApp${left ? ` · ${rand(left)} still due` : ' · account now paid up'}.`,
-      'whatsapp',
-      'Payment reconciled & receipt sent!',
-    )
+    notify(receiptMsg(child, line.amount, left, 'Payment reconciled & receipt sent!', `${rand(line.amount)} allocated to ${child.name}. Receipt sent to ${child.parent} on WhatsApp${left ? ` · ${rand(left)} still due` : ' · account now paid up'}.`))
   }
+
+  const receiptMsg = (child, amount, left, title, simulated) => ({
+    kind: 'receipt',
+    title,
+    simulated,
+    params: [child.parent, rand(amount), child.name, left ? `${rand(left)} still due` : 'paid up'],
+    text: `Thank you ${child.parent}! ${CENTRE_NAME} received your payment of ${rand(amount)} for ${child.name}. ${left ? `Balance still due: ${rand(left)}.` : 'The account is now paid up.'} Receipt ref: R-${Date.now().toString().slice(-6)}.`,
+  })
 
   const approveAll = () => {
     const todo = lines.filter((l) => l.status === 'matched' && !l.done)
@@ -168,7 +174,8 @@ export default function BankRecon({ state, setState }) {
         receipts: [...st.receipts, ...todo.map((l) => ({ lineId: l.id, childId: l.childId, amount: l.amount, at: new Date().toISOString() }))],
       }
     })
-    toast(`${todo.length} payments approved. ${todo.length} parents received WhatsApp receipts.`, 'whatsapp', 'Bulk approval complete')
+    const first = byId[todo[0].childId]
+    notify(receiptMsg(first, todo[0].amount, Math.max(0, first.balance - todo[0].amount), 'Bulk approval complete', `${todo.length} payments approved. ${todo.length} parents received WhatsApp receipts.`))
   }
 
   const ignore = (lineId) => {

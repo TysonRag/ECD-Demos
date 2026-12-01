@@ -36,3 +36,28 @@ npm run build    # production build in dist/
 ## Stack
 
 Vite, React 19, Tailwind CSS v4, lucide-react. No backend.
+
+## WhatsApp test (send the demo's messages to your own phone)
+
+Click **Test WhatsApp** in the header and enter your number. The number is stored only in that browser.
+
+**Click-to-chat mode (default, free).** *Send WhatsApp Reminder*, *Check in with parent* and *Approve & Receipt* open WhatsApp with the real message already typed and addressed to your number. You press send. No account or setup needed.
+
+**Automatic mode (WhatsApp Business API).** When the environment variables below are set in Netlify, the same buttons send the message automatically through Meta's WhatsApp Cloud API, using `netlify/functions/whatsapp.mts` (`/api/whatsapp`).
+
+1. Go to developers.facebook.com → **Create app** → type **Business** → add the **WhatsApp** product.
+2. In **WhatsApp → API Setup**, Meta gives you a free test sender number. Under **To**, add your own WhatsApp number and enter the code Meta sends you.
+3. Copy the **Phone number ID** and the **temporary access token** (lasts about 24 hours; create a System User token for a permanent one).
+4. In Netlify → **Project configuration → Environment variables**, add (scope: Functions):
+
+| Variable | Value |
+| --- | --- |
+| `WHATSAPP_TOKEN` | the access token (mark as secret) |
+| `WHATSAPP_PHONE_NUMBER_ID` | the Phone number ID |
+| `WHATSAPP_ALLOWED_TO` | your number, e.g. `27821234567` (comma-separate up to 5) |
+
+5. Redeploy (Deploys → Trigger deploy). The WhatsApp panel in the demo will show **Automatic sending on**.
+
+With Meta's test number you can only send approved templates, so the message you receive is Meta's `hello_world` template. To send the real reminder wording, create and get approval for two Utility templates in WhatsApp Manager (for example `fee_reminder` with body variables {{1}} parent, {{2}} child, {{3}} amount, {{4}} reference, and `payment_receipt` with {{1}} parent, {{2}} amount, {{3}} child, {{4}} balance), then set `WHATSAPP_TEMPLATE_REMINDER` and `WHATSAPP_TEMPLATE_RECEIPT` to their names.
+
+Only numbers listed in `WHATSAPP_ALLOWED_TO` can receive messages from the public demo, and the endpoint is rate-limited.
