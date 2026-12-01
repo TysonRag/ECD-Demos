@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, X, Clock, FileText, CheckCheck, Search, Download, Printer, StickyNote } from 'lucide-react'
+import { Check, X, Clock, FileText, CheckCheck, Search, Download, Printer, StickyNote, Copy } from 'lucide-react'
 import { Card, Badge, Progress, Button, Avatar, Modal, useToast } from '../components/ui'
 import { CENTRE, CLASSES, MONTH_LABEL, SCHOOL_DAYS, SUBSIDY_RATE } from '../data/seed'
 import { rand } from '../lib/store'
@@ -224,12 +224,31 @@ function SubsidyReport({ open, onClose, state }) {
   const avg = Math.round((tot.present / (rows.length * days)) * 100)
   const eligible = rows.filter((r) => r.subsidyEligible).length
 
-  const exportCsv = () => {
+  const framed = (() => {
+    try {
+      return window.self !== window.top
+    } catch {
+      return true
+    }
+  })()
+  const buildCsv = () => {
     const head = ['No', 'Child', 'Ref', 'Class', 'Subsidy eligible', 'School days', 'Days present', 'Days absent', 'Attendance %', 'Claimable days', `Subsidy (R${SUBSIDY_RATE}/day)`]
     const body = rows.map((r) => [r.n, r.name, r.code, r.className, r.subsidyEligible ? 'Yes' : 'No', days, r.present, r.absent, r.pct, r.claim, r.amount])
     const csv = [head, ...body, ['', 'TOTAL', '', '', eligible, '', tot.present, tot.absent, avg, tot.claim, tot.amount]]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
       .join('\n')
+    return csv
+  }
+  const copyCsv = async () => {
+    try {
+      await navigator.clipboard.writeText(buildCsv())
+      toast('Register copied. Paste it into Excel or Google Sheets.', 'success', 'Copied to clipboard')
+    } catch {
+      toast('Your browser blocked copying. Open the demo in its own tab to export.', 'warn', 'Could not copy')
+    }
+  }
+  const exportCsv = () => {
+    const csv = buildCsv()
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
     const a = document.createElement('a')
     a.href = url
@@ -251,12 +270,20 @@ function SubsidyReport({ open, onClose, state }) {
           <Button variant="ghost" onClick={onClose}>
             Close
           </Button>
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer size={16} /> Print / Save PDF
-          </Button>
-          <Button onClick={exportCsv}>
-            <Download size={16} /> Export CSV
-          </Button>
+          {framed ? (
+            <Button onClick={copyCsv}>
+              <Copy size={16} /> Copy register (CSV)
+            </Button>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => window.print()}>
+                <Printer size={16} /> Print / Save PDF
+              </Button>
+              <Button onClick={exportCsv}>
+                <Download size={16} /> Export CSV
+              </Button>
+            </>
+          )}
         </div>
       }
     >

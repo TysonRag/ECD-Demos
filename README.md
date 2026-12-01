@@ -19,7 +19,7 @@ Press **Reset Demo Data** (top right) before every pitch. Data is kept in the br
 2. **Register**: Mark a child absent, add the "Sick" note, watch the percentage change. Open the **monthly subsidy report** and show the claim value.
 3. **Bank Recon** (the wow moment): **Load Sample Statement**, then **Approve all**. Assign the cash deposit to a child with the search box.
 4. Go back to **Overview**: fees collected has gone up and the overdue list is shorter.
-5. **Plans**: close on Growth (R549/month) with a 30-day free trial.
+5. **Plans**: close on Growth (R1,750/month) with a 30-day free trial.
 
 ## Run locally
 

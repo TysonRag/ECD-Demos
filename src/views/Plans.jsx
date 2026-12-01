@@ -1,14 +1,15 @@
 import { Check, Star, HeartHandshake, MessageCircle } from 'lucide-react'
 import { Card, Badge, Button, useToast } from '../components/ui'
+import { rand } from '../lib/store'
 
 export const PLANS = [
   {
     id: 'starter',
     name: 'Starter',
     tag: 'Register & compliance',
-    price: 249,
-    limit: 'Up to 40 children · 1 user',
-    blurb: 'For small and home-based centres moving off paper registers.',
+    price: 1000,
+    limit: 'Up to 60 children · 2 users',
+    blurb: 'For centres moving off paper registers and getting subsidy-ready.',
     features: [
       '1-tap daily attendance register',
       'Monthly subsidy attendance report (PDF & CSV)',
@@ -22,8 +23,8 @@ export const PLANS = [
     id: 'growth',
     name: 'Growth',
     tag: 'Smart fees',
-    price: 549,
-    limit: 'Up to 120 children · 3 users',
+    price: 1750,
+    limit: 'Up to 150 children · 5 users',
     blurb: 'For centres that need to collect fees on time and see the money clearly.',
     popular: true,
     features: [
@@ -39,7 +40,7 @@ export const PLANS = [
     id: 'premium',
     name: 'Premium',
     tag: 'Complete centre',
-    price: 999,
+    price: 2500,
     limit: 'Unlimited children · up to 3 sites',
     blurb: 'For established and multi-site centres that want a full digital front office.',
     features: [
@@ -82,11 +83,11 @@ export default function Plans() {
             <h2 className="text-xl font-extrabold text-ink">{p.name}</h2>
             <p className="mt-1 text-sm text-slate-500">{p.blurb}</p>
             <div className="mt-5 flex items-end gap-1">
-              <span className="text-4xl font-extrabold tracking-tight text-ink">R{p.price}</span>
+              <span className="text-4xl font-extrabold tracking-tight text-ink">{rand(p.price)}</span>
               <span className="pb-1 text-slate-500">/ month</span>
             </div>
             <p className="text-xs text-slate-500">
-              or R{(p.price * 10).toLocaleString('en-ZA').replace(',', ' ')} / year · {p.limit}
+              or {rand(p.price * 10)} / year · {p.limit}
             </p>
             <ul className="mt-5 flex-1 space-y-2.5">
               {p.features.map((f) => (
@@ -113,7 +114,7 @@ export default function Plans() {
         <div className="flex-1">
           <h3 className="font-bold text-ink">Sponsored centres programme</h3>
           <p className="text-sm text-slate-600">
-            Community and subsidised centres can get Starter fully funded through a corporate or CSI sponsor. Sponsors receive a quarterly impact
+            Community and subsidised centres can get Starter funded by a corporate or CSI sponsor at a reduced rate of R750 per centre. Sponsors receive a quarterly impact
             report: centres supported, children reached and attendance trends.
           </p>
         </div>
@@ -123,7 +124,7 @@ export default function Plans() {
       </Card>
 
       <p className="text-center text-xs text-slate-400">
-        Prices per centre per month. Premium includes a once-off R2 500 website setup, waived on annual plans.
+        Prices per centre per month. Premium includes a once-off R2 500 website setup, waived on annual plans. Prices exclude VAT where applicable.
       </p>
     </div>
   )
