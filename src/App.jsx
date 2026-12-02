@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LayoutDashboard, ClipboardCheck, Landmark, RotateCcw, ChevronDown, Sparkles, MapPin, MessageCircle } from 'lucide-react'
+import { LayoutDashboard, ClipboardCheck, Landmark, RotateCcw, ChevronDown, Sparkles, MapPin, MessageCircle, BookOpen, Globe } from 'lucide-react'
 import WhatsAppPanel from './components/WhatsAppPanel'
 import { deliver, formatNumber, getApiStatus } from './lib/whatsapp'
 import { ToastProvider, useToast } from './components/ui'
@@ -9,6 +9,8 @@ import Dashboard from './views/Dashboard'
 import Attendance from './views/Attendance'
 import BankRecon from './views/BankRecon'
 import Plans from './views/Plans'
+import Playbook from './views/Playbook'
+import Website from './views/Website'
 
 const TABS = [
   { id: 'overview', label: "Principal's Overview", short: 'Overview', icon: LayoutDashboard },
@@ -16,10 +18,36 @@ const TABS = [
   { id: 'recon', label: 'Bank Reconciliation', short: 'Bank Recon', icon: Landmark },
   { id: 'plans', label: 'Plans & Pricing', short: 'Plans', icon: Sparkles },
 ]
+const EXTRA = [
+  { id: 'playbook', label: 'Playbook', icon: BookOpen },
+  { id: 'website', label: 'Website demo', icon: Globe },
+]
+const ROUTES = [...TABS.map((t) => t.id), 'playbook', 'website']
+const routeFromHash = () => {
+  const h = (typeof window !== 'undefined' ? window.location.hash : '').replace('#', '')
+  return ROUTES.includes(h) ? h : 'overview'
+}
 
 function Shell() {
   const [state, setState, reset] = useDemoStore()
-  const [tab, setTab] = useState('overview')
+  const [tab, setTabState] = useState(routeFromHash)
+  const setTab = useCallback((id) => {
+    setTabState(id)
+    if (window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`)
+    window.scrollTo(0, 0)
+  }, [])
+  useEffect(() => {
+    const onHash = () => {
+      setTabState(routeFromHash())
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', onHash)
+    window.addEventListener('popstate', onHash)
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('popstate', onHash)
+    }
+  }, [])
   const [waOpen, setWaOpen] = useState(false)
   const [waNumber, setWaNumberState] = useState(() => {
     try {
@@ -64,6 +92,10 @@ function Shell() {
   const onReset = () => {
     reset()
     toast('All demo data restored to its starting point.', 'info', 'Demo reset')
+  }
+
+  if (tab === 'website') {
+    return <Website state={state} setState={setState} waNumber={waNumber} back={() => setTab('overview')} />
   }
 
   return (
@@ -136,7 +168,43 @@ function Shell() {
                 </button>
               )
             })}
+            <span className="ml-auto hidden sm:block" />
+            {EXTRA.map((t) => {
+              const Icon = t.icon
+              const active = tab === t.id
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`my-1.5 hidden shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition sm:flex ${
+                    active
+                      ? 'bg-brand-600 text-white'
+                      : t.id === 'website'
+                        ? 'bg-amber-400 text-ink hover:bg-amber-300'
+                        : 'border border-slate-200 bg-white text-ink hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon size={15} /> {t.label}
+                </button>
+              )
+            })}
           </nav>
+        </div>
+        <div className="flex gap-2 px-4 pb-2.5 sm:hidden">
+          {EXTRA.map((t) => {
+            const Icon = t.icon
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold ${
+                  tab === t.id ? 'bg-brand-600 text-white' : t.id === 'website' ? 'bg-amber-400 text-ink' : 'border border-slate-200 bg-white text-ink'
+                }`}
+              >
+                <Icon size={15} /> {t.label}
+              </button>
+            )
+          })}
         </div>
       </header>
 
@@ -146,6 +214,7 @@ function Shell() {
           {tab === 'attendance' && <Attendance state={state} setState={setState} />}
           {tab === 'recon' && <BankRecon state={state} setState={setState} notify={notify} />}
           {tab === 'plans' && <Plans />}
+          {tab === 'playbook' && <Playbook go={setTab} />}
         </div>
       </main>
 

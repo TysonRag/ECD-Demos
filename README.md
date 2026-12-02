@@ -10,6 +10,8 @@ An interactive demo of the B Digital ECD Portal (an initiative by Bereshith Acad
 | **Attendance & Subsidy** | 1-tap Present / Absent / Late register by class, notes ("Sick", "Transport delay"), and the monthly subsidy attendance report (print to PDF or export CSV) |
 | **Bank Reconciliation** | Drag in a bank CSV or press **Load Sample FNB / Capitec Bank Statement**. Payments with a child code or unique surname match automatically; cash deposits and vague references are flagged for a 1-tap assignment |
 | **Plans & Pricing** | The three monthly plans and the sponsored-centres option |
+| **Playbook** (`#playbook`) | How the portal works, demo vs live, the build plan, onboarding, POPIA, team rhythm and the demo script |
+| **Website demo** (`#website`) | A full sample website for Little Stars. Its enrolment form sends enquiries to the portal Overview |
 
 Press **Reset Demo Data** (top right) before every pitch. Data is kept in the browser's `localStorage` between visits.
 

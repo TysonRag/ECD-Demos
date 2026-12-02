@@ -96,6 +96,11 @@ export default function Plans() {
                 </li>
               ))}
             </ul>
+            {p.id === 'premium' && (
+              <a href="#website" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:underline">
+                See a sample centre website →
+              </a>
+            )}
             <Button
               variant={p.popular ? 'primary' : 'outline'}
               className="mt-6 w-full"

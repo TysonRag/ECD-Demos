@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Users, Wallet, Landmark, ShieldCheck, ArrowRight, MessageCircle, AlertCircle, CalendarX2, CheckCircle2, Circle, TrendingUp } from 'lucide-react'
+import { Users, Wallet, Landmark, ShieldCheck, ArrowRight, MessageCircle, AlertCircle, CalendarX2, CheckCircle2, Circle, TrendingUp, Globe, Inbox } from 'lucide-react'
 import { Card, Badge, Progress, Button, Avatar, useToast } from '../components/ui'
 import { CENTRE, CLASSES, COMPLIANCE, SAMPLE_STATEMENT_CSV, SUBSIDY_RATE, SCHOOL_DAYS } from '../data/seed'
 import { rand } from '../lib/store'
@@ -212,6 +212,58 @@ export default function Dashboard({ state, setState, go, notify }) {
         </Card>
 
         <div className="space-y-6">
+          <Card className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-amber-50/60 px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Inbox size={18} className="text-amber-600" />
+                <h2 className="font-bold text-ink">Website enquiries</h2>
+                {(state.enquiries || []).length > 0 && <Badge tone="amber">{state.enquiries.length} new</Badge>}
+              </div>
+              <button onClick={() => go('website')} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline">
+                <Globe size={13} /> View website
+              </button>
+            </div>
+            {(state.enquiries || []).length === 0 ? (
+              <div className="px-5 py-5 text-sm text-slate-500">
+                No enquiries yet. Submit the enrolment form on the{' '}
+                <button onClick={() => go('website')} className="font-semibold text-brand-600 hover:underline">
+                  Little Stars website
+                </button>{' '}
+                and it appears here.
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {state.enquiries.slice(0, 4).map((e) => (
+                  <li key={e.id} className="animate-fade-up px-5 py-4">
+                    <p className="font-semibold text-ink">
+                      {e.child} <span className="font-normal text-slate-500">· {e.programmeName}</span>
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      Start {e.start} · {e.parent} · {e.phone}
+                    </p>
+                    {e.message && <p className="mt-1 line-clamp-2 text-sm italic text-slate-500">"{e.message}"</p>}
+                    <Button
+                      variant="whatsapp"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() =>
+                        notify({
+                          kind: 'checkin',
+                          title: 'Reply sent',
+                          simulated: `WhatsApp reply sent to ${e.parent} inviting them to visit.`,
+                          params: [e.parent, e.child],
+                          text: `Hi ${e.parent}, thank you for your enquiry about ${e.child} joining ${CENTRE.name} (${e.programmeName}). We'd love to show you around! Would Tuesday or Thursday at 10:00 suit you for a visit?`,
+                        })
+                      }
+                    >
+                      <MessageCircle size={14} /> Reply & book a visit
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-ink">Subsidy this month</h2>
